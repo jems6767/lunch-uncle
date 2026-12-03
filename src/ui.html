@@ -2,92 +2,1037 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#085041">
   <title>Lunch Uncle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --uncle: #fde68a; --you: #dbeafe; --ink: #1f2937; }
+    :root {
+      color-scheme: light;
+      /* Kopitiam palette: green signboard, red trim, mosaic floor, marble table, kopi-stained paper. */
+      --sign: #085041;
+      --sign-top: #0B6150;
+      --sign-hover: #0F6E56;
+      --sign-ink: #E8F6F0;
+      --sign-sub: #9FE1CB;
+      --trim: #A32D2D;
+      --tile-a: #D3E8DF;
+      --tile-b: #EEF0EA;
+      --marble: #F7F5F0;
+      --paper: #FBF0DD;
+      --paper-edge: rgba(186, 117, 23, .22);
+      --paper-ink: #3D2203;
+      --chip-ink: #633806;
+      --kopi: #6B3E1A;
+      --ink: #23241F;
+      --muted: #5F5E5A;
+      --faint: #74736C;
+      --line: rgba(35, 36, 31, .10);
+      --card: #FFFFFF;
+      --open-bg: #EAF3DE;
+      --open-ink: #27500A;
+      --closed-bg: #FCEBEB;
+      --closed-ink: #791F1F;
+      --sky-bg: #E1F5EE;
+      --sky-ink: #085041;
+      --wet-bg: #E6F1FB;
+      --wet-ink: #0C447C;
+      --focus: #EF9F27;
+      --shadow-sm: 0 1px 2px rgba(35, 28, 10, .06), 0 2px 8px rgba(35, 28, 10, .05);
+      --shadow-md: 0 2px 6px rgba(35, 28, 10, .07), 0 12px 28px rgba(35, 28, 10, .09);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+      --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-sign: "Alfa Slab One", Georgia, serif;
+    }
     * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
     body {
-      margin: 0; font-family: system-ui, sans-serif; color: var(--ink);
-      background: #f9fafb; display: flex; flex-direction: column; height: 100vh;
+      font-family: var(--font-body);
+      font-size: 16px;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      /* Kopitiam floor, kept quiet so the table stays the focus. */
+      background-color: var(--tile-b);
+      background-image: repeating-conic-gradient(var(--tile-a) 0 25%, var(--tile-b) 0 50%);
+      background-size: 22px 22px;
+      display: flex;
+      justify-content: center;
     }
-    header { padding: 1rem; background: #fff; border-bottom: 1px solid #e5e7eb; }
-    header h1 { margin: 0; font-size: 1.25rem; }
-    header p { margin: .25rem 0 0; color: #6b7280; font-size: .875rem; }
-    #chat { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .5rem; }
-    .bubble {
-      max-width: 75%; padding: .6rem .9rem; border-radius: 1rem; line-height: 1.4;
-      white-space: pre-wrap; word-wrap: break-word;
+    .app {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--marble);
+      overflow: hidden;
     }
-    .uncle { background: var(--uncle); align-self: flex-start; border-bottom-left-radius: .25rem; }
-    .you { background: var(--you); align-self: flex-end; border-bottom-right-radius: .25rem; }
-    form { display: flex; gap: .5rem; padding: 1rem; background: #fff; border-top: 1px solid #e5e7eb; }
-    input { flex: 1; padding: .6rem .9rem; font-size: 1rem; border: 1px solid #d1d5db; border-radius: .5rem; }
-    button { padding: .6rem 1.2rem; font-size: 1rem; border: 0; border-radius: .5rem; background: var(--ink); color: #fff; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: default; }
+    @media (min-width: 760px) {
+      body { align-items: center; }
+      .app {
+        height: calc(100vh - 48px);
+        height: calc(100dvh - 48px);
+        border-radius: 22px;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 24px 64px rgba(8, 40, 30, .22);
+      }
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    button, a, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+    /* Signboard */
+    .top { position: relative; z-index: 2; flex: none; transition: box-shadow .25s var(--ease); }
+    .app.scrolled .top { box-shadow: 0 6px 18px rgba(8, 40, 30, .18); }
+    .sign {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      background: linear-gradient(180deg, var(--sign-top), var(--sign));
+      color: var(--sign-ink);
+    }
+    .logo {
+      width: 46px; height: 46px; flex: none; border-radius: 50%;
+      background: var(--paper); color: var(--sign);
+      display: grid; place-items: center;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .18);
+    }
+    .logo svg { width: 30px; height: 30px; overflow: visible; }
+    .steam path { stroke: var(--sign); stroke-width: 1.6; stroke-linecap: round; fill: none; opacity: .55; }
+    .sign h1 {
+      margin: 0; font-family: var(--font-sign); font-weight: 400;
+      font-size: clamp(1.35rem, 5vw, 1.65rem); letter-spacing: .03em; line-height: 1.1;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+    }
+    .sign > div { min-width: 0; }
+    .sign p {
+      margin: 3px 0 0; font-size: .8125rem; color: var(--sign-sub);
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .live { width: 7px; height: 7px; border-radius: 50%; background: #5DCAA5; box-shadow: 0 0 0 3px rgba(93, 202, 165, .25); }
+    .new-chat {
+      margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px;
+      min-height: 38px; padding: 0 14px 0 12px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(159, 225, 203, .35); background: rgba(255, 255, 255, .08);
+      color: var(--sign-ink); font-size: .875rem; font-weight: 500;
+      transition: background .2s, transform .15s var(--ease);
+    }
+    .new-chat:hover { background: rgba(255, 255, 255, .16); }
+    .new-chat:active { transform: scale(.96); }
+    .new-chat:disabled { opacity: .5; cursor: default; }
+    .new-chat svg { width: 16px; height: 16px; }
+    .trim { height: 4px; background: var(--trim); }
+    .tiles {
+      height: 6px;
+      background: repeating-linear-gradient(90deg,
+        #1D9E75 0 10px, #F1EFE8 10px 20px, var(--trim) 20px 30px, #F1EFE8 30px 40px);
+      opacity: .9;
+    }
+
+    /* Conversation */
+    .chat-area { position: relative; flex: 1; min-height: 0; }
+    .chat {
+      position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain;
+      padding: 20px 14px 18px; display: flex; flex-direction: column; gap: 14px;
+      scroll-behavior: auto;
+    }
+    @media (min-width: 760px) { .chat { padding: 26px 26px 20px; } }
+    .row { display: flex; gap: 10px; align-items: flex-start; }
+    .row.you { justify-content: flex-end; }
+    .avatar {
+      width: 34px; height: 34px; flex: none; border-radius: 50%;
+      background: var(--sign); color: var(--paper);
+      display: grid; place-items: center; box-shadow: var(--shadow-sm);
+    }
+    .avatar svg { width: 22px; height: 22px; }
+    .stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: min(88%, 560px); }
+    .bubble { padding: 11px 15px; line-height: 1.55; overflow-wrap: anywhere; }
+    .uncle-bubble {
+      background: var(--paper); color: var(--paper-ink);
+      border: 1px solid var(--paper-edge); border-radius: 18px 18px 18px 6px;
+      box-shadow: var(--shadow-sm);
+    }
+    .uncle-bubble > * { margin: 0; }
+    .uncle-bubble > * + * { margin-top: .55em; }
+    .uncle-bubble ul, .uncle-bubble ol { padding-left: 1.3em; }
+    .uncle-bubble strong { font-weight: 700; }
+    .you-bubble {
+      max-width: min(80%, 520px); white-space: pre-wrap;
+      background: var(--sign); color: var(--sign-ink);
+      border-radius: 18px 18px 6px 18px; box-shadow: var(--shadow-sm);
+    }
+
+    /* Thinking */
+    .thinking .uncle-bubble { display: flex; align-items: center; gap: 10px; color: var(--chip-ink); }
+    .dots { display: inline-flex; gap: 4px; }
+    .dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--chip-ink); opacity: .5; }
+    .thinking-label { transition: opacity .18s var(--ease); }
+    .thinking-label.fading { opacity: 0; }
+
+    /* Errors */
+    .error-bubble {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      background: var(--closed-bg); color: var(--closed-ink);
+      border: 1px solid rgba(163, 45, 45, .22); border-radius: 18px 18px 18px 6px;
+    }
+    .retry {
+      min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+      border: 0; background: var(--closed-ink); color: #fff;
+      font-size: .875rem; font-weight: 600; transition: transform .15s var(--ease), opacity .2s;
+    }
+    .retry:hover { opacity: .9; }
+    .retry:active { transform: scale(.96); }
+
+    /* Suggestion chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 44px; }
+    .chip {
+      min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--paper-edge); background: var(--card); color: var(--chip-ink);
+      font-size: .9375rem; font-weight: 500; box-shadow: var(--shadow-sm);
+      transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s;
+    }
+    .chip-primary { background: var(--sign); border-color: var(--sign); color: var(--sign-ink); }
+    .chip:active { transform: scale(.96); }
+    .chip:disabled { opacity: .5; cursor: default; transform: none; }
+
+    /* Weather badge */
+    .weather {
+      align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 500;
+      background: var(--sky-bg); color: var(--sky-ink);
+    }
+    .weather.wet { background: var(--wet-bg); color: var(--wet-ink); }
+
+    /* Place cards */
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 12px 14px; box-shadow: var(--shadow-sm);
+      transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+    }
+    .pick {
+      display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 6px;
+      background: var(--trim); color: #fff; font-size: .6875rem; font-weight: 700;
+      letter-spacing: .06em; text-transform: uppercase;
+    }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-name { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .card.closed .card-name { color: var(--muted); }
+    .badge { flex: none; font-size: .75rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+    .badge.open { background: var(--open-bg); color: var(--open-ink); }
+    .badge.closed { background: var(--closed-bg); color: var(--closed-ink); }
+    .card-meta {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px;
+      margin-top: 8px; font-size: .875rem; color: var(--muted);
+    }
+    .meta-item { display: inline-flex; align-items: center; gap: 4px; }
+    .meta-item svg { width: 15px; height: 15px; flex: none; }
+    .star { color: #BA7517; }
+    .faint { color: var(--faint); }
+    .directions {
+      margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+      min-height: 38px; padding: 0 14px 0 12px; border-radius: 999px;
+      background: var(--sign); color: var(--sign-ink); text-decoration: none;
+      font-size: .875rem; font-weight: 600;
+      transition: background .2s, transform .15s var(--ease);
+    }
+    .directions svg { width: 15px; height: 15px; }
+    .directions:hover { background: var(--sign-hover); }
+    .directions:active { transform: scale(.96); }
+    .more-btn {
+      align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+      min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--line); background: var(--card); color: var(--muted);
+      font-size: .875rem; font-weight: 500; box-shadow: var(--shadow-sm);
+      transition: background .2s, transform .15s var(--ease);
+    }
+    .more-btn svg { width: 15px; height: 15px; transition: transform .3s var(--ease); }
+    .more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .more-btn:active { transform: scale(.96); }
+    .more-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s var(--ease); }
+    .more-wrap.open { grid-template-rows: 1fr; }
+    .more { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+    .more-wrap.open .more { overflow: visible; }
+
+    /* Bus arrivals */
+    .bus {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 12px 14px; font-size: .875rem; box-shadow: var(--shadow-sm);
+    }
+    .bus h3 { margin: 0 0 4px; font-size: .8125rem; font-weight: 600; color: var(--muted); }
+    .bus p { margin: 4px 0 0; }
+    .bus-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+    .bus-row:first-of-type { border-top: 0; }
+    .bus-no {
+      min-width: 52px; text-align: center; padding: 2px 8px; border-radius: 8px;
+      background: var(--sign); color: var(--sign-ink); font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .bus-next { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .steps { margin: 0; font-size: .75rem; color: var(--faint); display: inline-flex; align-items: center; gap: 5px; }
+    .steps svg { width: 13px; height: 13px; flex: none; }
+
+    /* Jump to latest */
+    .jump {
+      position: absolute; right: 16px; bottom: 12px; z-index: 1;
+      width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+      border: 1px solid var(--line); background: var(--card); color: var(--sign);
+      display: grid; place-items: center; box-shadow: var(--shadow-md);
+      opacity: 0; transform: translateY(8px) scale(.9); pointer-events: none;
+      transition: opacity .2s var(--ease), transform .2s var(--ease);
+    }
+    .jump.show { opacity: 1; transform: none; pointer-events: auto; }
+    .jump svg { width: 18px; height: 18px; }
+
+    /* Composer */
+    .composer {
+      flex: none; padding: 8px 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: var(--marble);
+    }
+    .field {
+      display: flex; align-items: flex-end; gap: 8px;
+      padding: 5px 5px 5px 16px; border-radius: 26px;
+      background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-md);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field:focus-within { border-color: rgba(8, 80, 65, .45); box-shadow: var(--shadow-md), 0 0 0 4px rgba(29, 158, 117, .16); }
+    .field textarea {
+      flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: transparent;
+      color: var(--ink); font-size: 16px; line-height: 1.45; padding: 9px 0; max-height: 132px;
+    }
+    .field textarea::placeholder { color: #8C8B84; }
+    .send {
+      width: 42px; height: 42px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
+      background: var(--sign); color: var(--sign-ink); display: grid; place-items: center;
+      transition: background .2s, transform .15s var(--ease), opacity .2s;
+    }
+    .send svg { width: 19px; height: 19px; transition: transform .2s var(--ease); }
+    .send:hover:not(:disabled) svg { transform: translate(1px, -1px); }
+    .send:active:not(:disabled) { transform: scale(.92); }
+    .send:disabled { background: #D9D7CF; color: #fff; cursor: default; }
+
+    @media (hover: hover) {
+      .chip:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-md); background: var(--paper); }
+      .chip-primary:hover:not(:disabled) { background: var(--sign-hover); }
+      .card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+      .more-btn:hover { background: var(--marble); }
+      .send:hover:not(:disabled) { background: var(--sign-hover); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .row, .chip, .stack > * { animation: rise .38s var(--ease) both; }
+      .chip { animation-delay: calc(var(--i, 0) * 35ms + 120ms); }
+      .stack > * { animation-delay: calc(var(--i, 0) * 70ms); }
+      .static, .static .chip, .static .stack > *, .chip.static { animation: none; }
+      .dots span { animation: bob 1.1s infinite ease-in-out; }
+      .dots span:nth-child(2) { animation-delay: .15s; }
+      .dots span:nth-child(3) { animation-delay: .3s; }
+      .steam path { animation: steam 2.8s ease-in-out infinite; }
+      .steam path:nth-child(2) { animation-delay: .9s; }
+      .steam path:nth-child(3) { animation-delay: 1.8s; }
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px) scale(.985); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes bob {
+      0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    @keyframes steam {
+      0% { transform: translateY(2px); opacity: 0; }
+      30% { opacity: .6; }
+      100% { transform: translateY(-4px); opacity: 0; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Lunch Uncle</h1>
-    <p>Tell Uncle what you feel like eating. He is at CT Hub 2, Lavender.</p>
-  </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="kopi" viewBox="0 0 32 32">
+      <path d="M6.5 12.5h16v5.2a7.3 7.3 0 0 1-7.3 7.3h-1.4a7.3 7.3 0 0 1-7.3-7.3z" fill="currentColor"/>
+      <path d="M22.5 14.5h1.8a3.2 3.2 0 0 1 0 6.4h-2.6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <ellipse cx="14.5" cy="12.6" rx="8" ry="1.7" fill="#6B3E1A"/>
+      <rect x="4" y="26.2" width="21" height="2.2" rx="1.1" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.17 3.25 1.18-6.88-5-4.87 6.9-1L12 2l3.09 6.25 6.9 1-5 4.87 1.18 6.88z" fill="currentColor"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="1"/><path d="M7 21l3-4"/><path d="M16 21l-2-4-3-3 1-6"/><path d="M6 12l2-3 4-1 3 3 3 1"/></g></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></g></symbol>
+  </svg>
 
-  <div id="chat"></div>
+  <div class="app" id="app">
+    <div class="top">
+      <header class="sign">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <g class="steam"><path d="M11 9c-1.2-1.4 1.2-2.4 0-4"/><path d="M14.5 9c-1.2-1.4 1.2-2.4 0-4"/><path d="M18 9c-1.2-1.4 1.2-2.4 0-4"/></g>
+            <use href="#kopi"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Lunch Uncle</h1>
+          <p><span class="live" aria-hidden="true"></span>CT Hub 2, Lavender</p>
+        </div>
+        <button id="new-chat" class="new-chat" type="button">
+          <svg aria-hidden="true"><use href="#i-plus"/></svg>New chat
+        </button>
+      </header>
+      <div class="trim" aria-hidden="true"></div>
+      <div class="tiles" aria-hidden="true"></div>
+    </div>
 
-  <form id="form">
-    <input id="input" placeholder="Uncle, where to eat?" autocomplete="off" autofocus>
-    <button id="send" type="submit">Send</button>
-  </form>
+    <div class="chat-area">
+      <main id="chat" class="chat" role="log" aria-live="polite" aria-label="Conversation with Uncle"></main>
+      <button id="jump" class="jump" type="button" aria-label="Jump to latest message" tabindex="-1" aria-hidden="true">
+        <svg aria-hidden="true"><use href="#i-down"/></svg>
+      </button>
+    </div>
+    <p id="status" class="sr-only" role="status"></p>
+
+    <form id="form" class="composer">
+      <div class="field">
+        <label for="input" class="sr-only">Message Uncle</label>
+        <textarea id="input" rows="1" placeholder="Uncle, I want something…" autocomplete="off" enterkeyhint="send" maxlength="500"></textarea>
+        <button id="send" class="send" type="submit" aria-label="Send" disabled>
+          <svg aria-hidden="true"><use href="#i-send"/></svg>
+        </button>
+      </div>
+    </form>
+  </div>
 
   <script>
+    const app = document.getElementById("app");
     const chat = document.getElementById("chat");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
     const send = document.getElementById("send");
+    const status = document.getElementById("status");
+    const newChatButton = document.getElementById("new-chat");
+    const jump = document.getElementById("jump");
 
-    // Conversation so far, in the shape the /chat endpoint expects.
-    const history = [];
+    const STORAGE_KEY = "lunch-uncle-chat-v1";
+    const MAX_AGE_MS = 12 * 60 * 60 * 1000; // A saved chat is for today's lunch only.
+    const HISTORY_LIMIT = 20;               // Messages sent back to the server per turn.
+    const TIMEOUT_MS = 60_000;
+    const HOME = "CT Hub 2, 114 Lavender Street, Singapore";
 
-    function addBubble(role, text) {
-      const div = document.createElement("div");
-      div.className = `bubble ${role === "user" ? "you" : "uncle"}`;
-      div.textContent = text;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-      return div;
+    const GREETING =
+      "Eh, hungry already? Tell Uncle what you feel like, or tap one below. Don't take whole day to decide ah.";
+
+    const STARTERS = [
+      { label: "Cheap and fast", message: "Something cheap and fast?" },
+      { label: "Something spicy", message: "I feel like something spicy." },
+      { label: "Raining, where to go?", message: "If it rains, where should I go?" },
+      { label: "Halal", message: "Any halal places nearby?" },
+      { label: "Vegetarian", message: "Any vegetarian places nearby?" },
+      { label: "Big group", message: "Where can a group of 8 go?" },
+      { label: "You decide lah, Uncle", message: "You decide lah, Uncle. Just pick one for me.", primary: true },
+    ];
+
+    const THINKING_LINES = [
+      "Uncle thinking…",
+      "Uncle flipping through his notebook…",
+      "Uncle looking at the sky…",
+      "Uncle asking the auntie next stall…",
+      "Uncle counting the queue…",
+    ];
+
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let state = loadState();
+    let busy = false;
+
+    // -----------------------------------------------------------------------
+    // Saved chat (this browser only)
+    // -----------------------------------------------------------------------
+
+    function freshState() {
+      return { savedAt: Date.now(), history: [], entries: [] };
     }
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const message = input.value.trim();
-      if (!message) return;
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (
+          saved && Array.isArray(saved.history) && Array.isArray(saved.entries) &&
+          Date.now() - saved.savedAt < MAX_AGE_MS
+        ) {
+          return saved;
+        }
+      } catch {}
+      return freshState();
+    }
 
-      input.value = "";
-      send.disabled = true;
-      addBubble("user", message);
-      const thinking = addBubble("assistant", "Uncle thinking...");
+    function saveState() {
+      state.savedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
 
+    function clearState() {
+      state = freshState();
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    }
+
+    // -----------------------------------------------------------------------
+    // Small helpers
+    // -----------------------------------------------------------------------
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function icon(id) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", `#${id}`);
+      svg.append(use);
+      return svg;
+    }
+
+    function avatar() {
+      const node = el("div", "avatar");
+      node.setAttribute("aria-hidden", "true");
+      node.append(icon("kopi"));
+      return node;
+    }
+
+    // Stagger the pieces of a new message so they arrive one after another.
+    function stagger(parent) {
+      Array.from(parent.children).forEach((child, i) => child.style.setProperty("--i", i));
+    }
+
+    function normalise(text) {
+      return String(text)
+        .normalize("NFKD").replace(/[̀-ͯ]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    // Straight-line distance at about 80 m a minute, plus a bit for corners and traffic lights.
+    function walkMinutes(metres) {
+      return Math.max(1, Math.round((metres * 1.3) / 80));
+    }
+
+    function formatDistance(metres) {
+      return metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`;
+    }
+
+    function directionsUrl(place) {
+      const params = new URLSearchParams({
+        api: "1",
+        origin: HOME,
+        destination: `${place.name}, Singapore`,
+        travelmode: "walking",
+      });
+      return `https://www.google.com/maps/dir/?${params}`;
+    }
+
+    function isWet(forecast) {
+      return /rain|shower|thunder|drizzle/i.test(forecast || "");
+    }
+
+    // Places Uncle names in his reply, in the order he names them.
+    function namedPlaces(reply, places) {
+      const text = ` ${normalise(reply)} `;
+      const hits = [];
+      for (const place of places) {
+        const full = normalise(place.name);
+        // "Little Pond 小鱼塘@Bedok Mall" or "Thai Makan - Heartbeat Bedok" is usually called by its first part.
+        const short = normalise(place.name.split(/\s*[@(|,]|\s+[-–—]\s+/)[0]);
+        const positions = [full, short]
+          .filter((key) => key.length >= 3)
+          .map((key) => text.indexOf(` ${key} `))
+          .filter((at) => at >= 0);
+        if (positions.length) hits.push({ place, at: Math.min(...positions) });
+      }
+      return hits.sort((a, b) => a.at - b.at).map((hit) => hit.place);
+    }
+
+    // -----------------------------------------------------------------------
+    // Uncle's text: bold, italics and lists, built as DOM nodes (never innerHTML).
+    // -----------------------------------------------------------------------
+
+    function appendInline(parent, text) {
+      const pattern = /\*\*(.+?)\*\*|__(.+?)__|\*(\S(?:.*?\S)?)\*/g;
+      let last = 0;
+      let match;
+      while ((match = pattern.exec(text))) {
+        if (match.index > last) parent.append(text.slice(last, match.index));
+        const italic = match[3] !== undefined;
+        parent.append(el(italic ? "em" : "strong", null, match[1] ?? match[2] ?? match[3]));
+        last = pattern.lastIndex;
+      }
+      if (last < text.length) parent.append(text.slice(last));
+    }
+
+    function renderMarkdown(target, text) {
+      target.textContent = "";
+      let paragraph = null;
+      let list = null;
+      for (const raw of String(text).replace(/\r\n/g, "\n").split("\n")) {
+        const line = raw.trimEnd();
+        if (!line.trim()) { paragraph = null; list = null; continue; }
+
+        const item = line.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/);
+        if (item) {
+          const ordered = item[1] !== undefined;
+          if (!list || (list.tagName === "OL") !== ordered) {
+            list = el(ordered ? "ol" : "ul");
+            target.append(list);
+          }
+          const li = el("li");
+          appendInline(li, item[2]);
+          list.append(li);
+          paragraph = null;
+          continue;
+        }
+
+        list = null;
+        const heading = line.match(/^#{1,6}\s+(.*)$/);
+        if (heading) {
+          const p = el("p");
+          p.append(el("strong", null, heading[1]));
+          target.append(p);
+          paragraph = null;
+          continue;
+        }
+
+        if (paragraph) paragraph.append(el("br"));
+        else { paragraph = el("p"); target.append(paragraph); }
+        appendInline(paragraph, line);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Rows
+    // -----------------------------------------------------------------------
+
+    function addYouRow(text) {
+      const row = el("div", "row you");
+      const bubble = el("div", "bubble you-bubble");
+      bubble.append(el("span", "sr-only", "You: "), text);
+      row.append(bubble);
+      chat.append(row);
+      return row;
+    }
+
+    function addUncleRow(text, data) {
+      const row = el("div", "row uncle");
+      const stack = el("div", "stack");
+      const bubble = el("div", "bubble uncle-bubble");
+      renderMarkdown(bubble, text);
+      bubble.prepend(el("span", "sr-only", "Uncle: "));
+      stack.append(bubble);
+      if (data) appendDetails(stack, text, data);
+      stagger(stack);
+      row.append(avatar(), stack);
+      chat.append(row);
+      return row;
+    }
+
+    function appendDetails(stack, text, data) {
+      if (data.weather) stack.append(weatherBadge(data.weather));
+
+      const places = data.places || [];
+      const picks = namedPlaces(text, places).slice(0, 3);
+      picks.forEach((place, i) => stack.append(placeCard(place, i === 0)));
+
+      const others = places
+        .filter((place) => !picks.includes(place))
+        .sort((a, b) => (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity))
+        .slice(0, 5);
+      if (others.length) {
+        const label = picks.length
+          ? `Show ${others.length} more nearby`
+          : `Show ${others.length} places Uncle found`;
+        const wrap = el("div", "more-wrap");
+        const more = el("div", "more");
+        more.inert = true;
+        for (const place of others) more.append(placeCard(place, false));
+        wrap.append(more);
+
+        const toggle = el("button", "more-btn");
+        const toggleText = el("span", null, label);
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.append(toggleText, icon("i-chevron"));
+        toggle.addEventListener("click", () => {
+          const open = !wrap.classList.contains("open");
+          wrap.classList.toggle("open", open);
+          more.inert = !open;
+          toggle.setAttribute("aria-expanded", String(open));
+          toggleText.textContent = open ? "Show less" : label;
+        });
+        stack.append(toggle, wrap);
+      }
+
+      if (data.bus) stack.append(busBox(data.bus));
+
+      const checked = [...new Set((data.steps || []).map(stepLabel).filter(Boolean))];
+      if (checked.length) {
+        const line = el("p", "steps");
+        line.append(icon("i-search"), `Uncle checked ${checked.join(", ")}`);
+        stack.append(line);
+      }
+    }
+
+    function weatherBadge(weather) {
+      const wet = isWet(weather.forecast);
+      const glyph = wet ? "☔" : /cloud/i.test(weather.forecast) ? "⛅" : /haz|mist|fog/i.test(weather.forecast) ? "🌫️" : "☀️";
+      const badge = el("div", wet ? "weather wet" : "weather");
+      const glyphNode = el("span", null, glyph);
+      glyphNode.setAttribute("aria-hidden", "true");
+      badge.append(glyphNode, `${weather.forecast} · ${wet ? "bring umbrella" : "can walk"}`);
+      if (weather.valid_period) badge.title = `Forecast for ${weather.area || "the area"}, ${weather.valid_period}`;
+      return badge;
+    }
+
+    function placeCard(place, topPick) {
+      const card = el("article", "card");
+      if (topPick) card.append(el("span", "pick", "Uncle's pick"));
+
+      const top = el("div", "card-top");
+      top.append(el("h3", "card-name", place.name));
+      if (place.open_now === true) top.append(el("span", "badge open", "Open"));
+      if (place.open_now === false) {
+        top.append(el("span", "badge closed", "Closed"));
+        card.classList.add("closed");
+      }
+
+      const meta = el("div", "card-meta");
+      if (typeof place.rating === "number") {
+        const rating = el("span", "meta-item");
+        const star = icon("i-star");
+        star.classList.add("star");
+        rating.append(star, place.rating.toFixed(1));
+        rating.setAttribute("aria-label", `Rated ${place.rating.toFixed(1)} out of 5`);
+        meta.append(rating);
+      }
+      if (typeof place.distance_m === "number") {
+        const walk = el("span", "meta-item");
+        walk.append(icon("i-walk"), `${walkMinutes(place.distance_m)} min`);
+        meta.append(walk, el("span", "faint", formatDistance(place.distance_m)));
+      }
+      const link = el("a", "directions");
+      link.href = directionsUrl(place);
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.setAttribute("aria-label", `Directions to ${place.name}`);
+      link.append(icon("i-pin"), "Directions");
+      meta.append(link);
+
+      card.append(top, meta);
+      return card;
+    }
+
+    function minutesText(minutes) {
+      if (minutes == null) return "No estimate";
+      return minutes === 0 ? "Arriving" : `${minutes} min`;
+    }
+
+    function busBox(bus) {
+      const box = el("section", "bus");
+      box.append(el("h3", null, `Buses at stop ${bus.stop_code}`));
+      if (!bus.services.length) box.append(el("p", "faint", "No buses showing right now."));
+      for (const service of bus.services.slice(0, 8)) {
+        const row = el("div", "bus-row");
+        row.append(el("span", "bus-no", service.service), el("span", "bus-next", minutesText(service.next_min)));
+        if (service.subsequent_min != null) row.append(el("span", "faint", `then ${service.subsequent_min} min`));
+        box.append(row);
+      }
+      if (bus.services.length > 8) box.append(el("p", "faint", `and ${bus.services.length - 8} more services`));
+      return box;
+    }
+
+    function stepLabel(step) {
+      switch (step && step.tool) {
+        case "find_lunch_places":
+          return step.args && step.args.query ? `places for “${step.args.query}”` : "places nearby";
+        case "get_rain_forecast":
+          return "the rain forecast";
+        case "get_bus_arrivals":
+          return step.args && step.args.stop_code ? `buses at stop ${step.args.stop_code}` : "bus times";
+        default:
+          return null;
+      }
+    }
+
+    function addThinkingRow() {
+      const row = el("div", "row uncle thinking");
+      row.setAttribute("aria-hidden", "true");
+      const stack = el("div", "stack");
+      const bubble = el("div", "bubble uncle-bubble");
+      const dots = el("span", "dots");
+      dots.append(el("span"), el("span"), el("span"));
+      const label = el("span", "thinking-label", THINKING_LINES[0]);
+      bubble.append(dots, label);
+      stack.append(bubble);
+      row.append(avatar(), stack);
+      chat.append(row);
+      status.textContent = "Uncle is thinking";
+
+      let index = 0;
+      const timer = setInterval(() => {
+        index = (index + 1) % THINKING_LINES.length;
+        label.classList.add("fading");
+        setTimeout(() => {
+          label.textContent = THINKING_LINES[index];
+          label.classList.remove("fading");
+        }, 180);
+      }, 2600);
+
+      return {
+        row,
+        remove() {
+          clearInterval(timer);
+          row.remove();
+          status.textContent = "";
+        },
+      };
+    }
+
+    function addErrorRow(text, message) {
+      const row = el("div", "row uncle");
+      const stack = el("div", "stack");
+      const bubble = el("div", "bubble error-bubble");
+      bubble.setAttribute("role", "alert");
+      const retry = el("button", "retry", "Try again");
+      retry.type = "button";
+      retry.addEventListener("click", () => {
+        if (busy) return;
+        row.remove();
+        ask(message, { retry: true });
+      });
+      bubble.append(el("span", null, text), retry);
+      stack.append(bubble);
+      row.append(avatar(), stack);
+      chat.append(row);
+      return row;
+    }
+
+    // -----------------------------------------------------------------------
+    // Suggestion chips
+    // -----------------------------------------------------------------------
+
+    function followUps(entry) {
+      const data = entry.data || {};
+      const chips = [];
+      if (data.places && data.places.length) {
+        chips.push({ label: "Another option", message: "Got another option?" });
+        chips.push({ label: "Something cheaper", message: "Something cheaper?" });
+        if (!data.weather) chips.push({ label: "Will it rain?", message: "Will it rain?" });
+      }
+      if (data.weather && isWet(data.weather.forecast)) {
+        chips.push({ label: "Somewhere sheltered", message: "Somewhere I can go without getting wet?" });
+      }
+      if (data.bus && data.bus.stop_code) {
+        chips.push({ label: "Refresh bus times", message: `Check the buses at stop ${data.bus.stop_code} again.` });
+      }
+      if (!chips.length) return [STARTERS[1], STARTERS[0], STARTERS[6]];
+      return chips.slice(0, 3);
+    }
+
+    function showChips(list) {
+      removeChips();
+      const wrap = el("div", "chips");
+      wrap.id = "chips";
+      wrap.setAttribute("role", "group");
+      wrap.setAttribute("aria-label", "Suggestions");
+      list.forEach((chip, i) => {
+        const button = el("button", chip.primary ? "chip chip-primary" : "chip", chip.label);
+        button.type = "button";
+        button.disabled = busy;
+        button.style.setProperty("--i", i);
+        button.addEventListener("click", () => ask(chip.message));
+        wrap.append(button);
+      });
+      chat.append(wrap);
+    }
+
+    function removeChips() {
+      const chips = document.getElementById("chips");
+      if (chips) chips.remove();
+    }
+
+    // -----------------------------------------------------------------------
+    // Scrolling, composer and busy state
+    // -----------------------------------------------------------------------
+
+    let scrollFallback = 0;
+
+    // Smooth scrolling needs animation frames, which a background tab doesn't get.
+    // If the smooth scroll hasn't moved at all shortly after, jump straight there.
+    function scrollTo(top) {
+      clearTimeout(scrollFallback);
+      if (reduceMotion || document.hidden) {
+        chat.scrollTop = top;
+        return;
+      }
+      const start = chat.scrollTop;
+      chat.scrollTo({ top, behavior: "smooth" });
+      scrollFallback = setTimeout(() => {
+        if (chat.scrollTop === start) chat.scrollTop = top;
+      }, 600);
+    }
+
+    // Show the whole new reply if it fits; otherwise start at its top so it reads from the beginning.
+    function reveal(row) {
+      const fits = chat.scrollHeight - row.offsetTop + 12 <= chat.clientHeight;
+      scrollTo(fits ? chat.scrollHeight : row.offsetTop - 12);
+    }
+
+    function onScroll() {
+      const fromBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+      const showJump = fromBottom > 180;
+      jump.classList.toggle("show", showJump);
+      jump.tabIndex = showJump ? 0 : -1;
+      jump.setAttribute("aria-hidden", String(!showJump));
+      app.classList.toggle("scrolled", chat.scrollTop > 4);
+    }
+
+    function autoGrow() {
+      input.style.height = "auto";
+      input.style.height = `${Math.min(input.scrollHeight, 132)}px`;
+    }
+
+    function updateSend() {
+      send.disabled = busy || !input.value.trim();
+    }
+
+    function setBusy(on) {
+      busy = on;
+      updateSend();
+      newChatButton.disabled = on;
+      chat.setAttribute("aria-busy", String(on));
+      for (const chip of chat.querySelectorAll(".chip")) chip.disabled = on;
+    }
+
+    // -----------------------------------------------------------------------
+    // Talking to Uncle
+    // -----------------------------------------------------------------------
+
+    function cleanData(data) {
+      return {
+        places: Array.isArray(data.places) ? data.places.filter((p) => p && typeof p.name === "string") : [],
+        weather: data.weather && typeof data.weather.forecast === "string" ? data.weather : null,
+        bus: data.bus && Array.isArray(data.bus.services) ? data.bus : null,
+        steps: Array.isArray(data.steps) ? data.steps : [],
+      };
+    }
+
+    async function ask(message, { retry = false } = {}) {
+      if (busy) return;
+      setBusy(true);
+      removeChips();
+      if (!retry) addYouRow(message);
+      const thinking = addThinkingRow();
+      scrollTo(chat.scrollHeight);
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       try {
         const res = await fetch("/chat", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ history, message }),
+          body: JSON.stringify({ history: state.history.slice(-HISTORY_LIMIT), message }),
+          signal: controller.signal,
         });
-        const data = await res.json();
-        const reply = data.reply ?? data.error ?? "No reply.";
-        thinking.textContent = reply;
-        history.push({ role: "user", content: message });
-        history.push({ role: "assistant", content: reply });
+        let data = null;
+        try { data = await res.json(); } catch {}
+        if (!res.ok || !data || typeof data.reply !== "string") {
+          const reason = (data && data.error) || "Uncle cannot think right now.";
+          throw Object.assign(new Error(reason), { fromServer: true });
+        }
+
+        thinking.remove();
+        const reply = data.reply.trim() || "Uncle got nothing to say. Ask again?";
+        const entry = { kind: "uncle", text: reply, data: cleanData(data) };
+        state.history.push({ role: "user", content: message }, { role: "assistant", content: reply });
+        state.entries.push({ kind: "you", text: message }, entry);
+        saveState();
+
+        const row = addUncleRow(entry.text, entry.data);
+        showChips(followUps(entry));
+        reveal(row);
       } catch (err) {
-        thinking.textContent = "Cannot reach Uncle. Try again.";
+        thinking.remove();
+        let text = "Can't reach Uncle. Check your connection and try again.";
+        if (err.name === "AbortError") text = "Uncle took too long to answer. Try again.";
+        else if (err.fromServer) text = err.message;
+        const row = addErrorRow(text, message);
+        reveal(row);
       } finally {
-        send.disabled = false;
-        input.focus();
+        clearTimeout(timer);
+        setBusy(false);
+        if (finePointer) input.focus();
+      }
+    }
+
+    function renderAll() {
+      chat.textContent = "";
+      addUncleRow(GREETING, null);
+      for (const entry of state.entries) {
+        if (entry.kind === "you") addYouRow(entry.text);
+        else addUncleRow(entry.text, entry.data);
+      }
+      const last = state.entries[state.entries.length - 1];
+      showChips(last && last.kind === "uncle" ? followUps(last) : STARTERS);
+      // A restored chat appears at once; only a fresh greeting plays its entrance.
+      if (state.entries.length) {
+        for (const node of chat.querySelectorAll(".row, .chip")) node.classList.add("static");
+      }
+      chat.scrollTop = chat.scrollHeight;
+      onScroll();
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message || busy) return;
+      input.value = "";
+      autoGrow();
+      ask(message);
+    });
+
+    input.addEventListener("input", () => {
+      autoGrow();
+      updateSend();
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        form.requestSubmit();
       }
     });
 
-    addBubble("assistant", "Eh, what you want to eat? Don't waste my time.");
+    chat.addEventListener("scroll", onScroll, { passive: true });
+    jump.addEventListener("click", () => scrollTo(chat.scrollHeight));
+
+    newChatButton.addEventListener("click", () => {
+      if (busy) return;
+      clearState();
+      renderAll();
+      if (finePointer) input.focus();
+    });
+
+    renderAll();
+    if (finePointer) input.focus();
   </script>
 </body>
 </html>
