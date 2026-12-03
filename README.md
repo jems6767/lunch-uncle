@@ -34,28 +34,32 @@ sequenceDiagram
    ```sh
    npm install
    ```
-3. Create `.env` from `.env.example` and fill in your keys:
+3. Create `.env` from `.env.example` and fill in your keys, plus the base URL and model of your OpenCode Go endpoint:
    ```sh
    cp .env.example .env
    ```
    ```
    OPENCODE_API_KEY=your-key-here
    GOOGLE_PLACES_API_KEY=your-key-here
+   LLM_BASE_URL=your-endpoint-base-url
+   LLM_MODEL=your-model-id
    ```
-4. Fill in the two `TODO` constants at the top of `src/loop.js`: `LLM_BASE_URL` and `LLM_MODEL`, for the OpenCode Go endpoint and model. The Go endpoint requires an `x-opencode-session` header, which `callModel` already sends.
-5. Start the dev server:
+   `src/loop.js` reads `LLM_BASE_URL` and `LLM_MODEL` from the environment and calls `${LLM_BASE_URL}/chat/completions`. The Go endpoint requires an `x-opencode-session` header, which `callModel` already sends.
+4. Start the dev server:
    ```sh
    npm run dev
    ```
    Open http://localhost:8787 and chat with Uncle.
-6. To deploy, set the secrets on Cloudflare first, then deploy:
+5. To deploy, set all four values on Cloudflare first, then deploy. The deployed Worker does not read `.env`, so skipping `LLM_BASE_URL` or `LLM_MODEL` makes every chat fail.
    ```sh
    wrangler secret put OPENCODE_API_KEY
    wrangler secret put GOOGLE_PLACES_API_KEY
+   wrangler secret put LLM_BASE_URL
+   wrangler secret put LLM_MODEL
    npm run deploy
    ```
 
-Secrets never go in code or in `wrangler.toml`. Local development reads them from `.env`, which is gitignored; production reads them from Cloudflare secrets set with `wrangler secret put`.
+Secrets never go in code or in `wrangler.toml`. Local development reads them from `.env`, which is gitignored; production reads them from Cloudflare secrets set with `wrangler secret put`. The base URL and model are not secret, but setting them the same way keeps each team's configuration in one place and out of the shared code.
 
 ## Running tests
 

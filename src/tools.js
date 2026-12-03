@@ -99,18 +99,28 @@ export async function executeTool(name, args, env) {
 // find_lunch_places
 // ---------------------------------------------------------------------------
 
-async function findLunchPlaces({ query, open_now = false }, env) {
-  const centre = { latitude: 1.3236, longitude: 103.9273 };
-
-  const body = {
+/**
+ * Build the Places Text Search request body, centred on CT Hub 2.
+ */
+export function placesSearchBody(query, openNow = false) {
+  return {
     textQuery: query,
     includedType: "restaurant",
-    openNow: open_now,
+    openNow,
     pageSize: MAX_PLACES,
     locationBias: {
-      circle: { center: centre, radius: SEARCH_RADIUS_METRES },
+      circle: { center: CT_HUB_2, radius: SEARCH_RADIUS_METRES },
     },
   };
+}
+
+async function findLunchPlaces({ query, open_now = false }, env) {
+  // Without a key Uncle cannot search, but rain and bus questions still work.
+  if (!env.GOOGLE_PLACES_API_KEY) {
+    return { error: "Places search is not set up, so no restaurant results." };
+  }
+
+  const body = placesSearchBody(query, open_now);
 
   const res = await fetch(PLACES_URL, {
     method: "POST",
@@ -128,7 +138,7 @@ async function findLunchPlaces({ query, open_now = false }, env) {
   }
 
   const data = await res.json();
-  return { places: formatPlaces(data.places ?? [], centre) };
+  return { places: formatPlaces(data.places ?? [], CT_HUB_2) };
 }
 
 /**

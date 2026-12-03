@@ -1,14 +1,11 @@
 import { buildSystemPrompt } from "./prompt.js";
 import { toolDefinitions, executeTool } from "./tools.js";
 
-// The LLM base URL and model come from env (LLM_BASE_URL, LLM_MODEL),
-// set in .env for local development.
+// The LLM base URL and model come from env (LLM_BASE_URL, LLM_MODEL): .env for
+// local development, and `wrangler secret put` for deploys (see the README).
 
 const LLM_TIMEOUT_MS = 20_000;
 const MAX_ROUNDS = 8;
-
-const FALLBACK_REPLY = "Just go Berseh Food Centre lah.";
-const FOOD_WORDS = /\b(eat|lunch|food|makan|hungry|restaurant|hawker)\b/i;
 
 /**
  * Run the agentic loop for one user turn.
@@ -18,9 +15,9 @@ const FOOD_WORDS = /\b(eat|lunch|food|makan|hungry|restaurant|hawker)\b/i;
  * results from this turn so the chat page can show place cards and badges.
  */
 export async function runLoop(history, message, env) {
-  // If the Places key is missing, Uncle cannot search, so give a safe answer.
-  if (!env.GOOGLE_PLACES_API_KEY || FOOD_WORDS.test(message)) {
-    return { reply: FALLBACK_REPLY, ...emptyTurn() };
+  const missing = ["LLM_BASE_URL", "LLM_MODEL"].filter((name) => !env[name]);
+  if (missing.length > 0) {
+    throw new Error(`Missing LLM config: ${missing.join(", ")}. See README setup.`);
   }
 
   const messages = [
