@@ -1,5 +1,6 @@
 import ui from "./ui.html";
 import { runLoop } from "./loop.js";
+import { parseChatRequest } from "./chat-request.js";
 
 export default {
   async fetch(request, env) {
@@ -27,10 +28,11 @@ async function handleChat(request, env) {
     return json({ error: "Body must be JSON" }, 400);
   }
 
-  const { history = [], message } = body;
-  if (typeof message !== "string" || message.trim() === "") {
-    return json({ error: "message is required" }, 400);
+  const parsed = parseChatRequest(body);
+  if (parsed.error) {
+    return json({ error: parsed.error }, 400);
   }
+  const { history, message } = parsed;
 
   try {
     const result = await runLoop(history, message, env);
