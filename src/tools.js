@@ -13,6 +13,9 @@ const SEARCH_RADIUS_METRES = 800;
 const MAX_PLACES = 10;
 const FORECAST_AREA = "Kallang";
 
+// Each tool call gives up after this long, so one hung API cannot stall a turn.
+const TOOL_TIMEOUT_MS = 8_000;
+
 const PLACES_URL = "https://places.googleapis.com/v1/places:searchText";
 const FORECAST_URL =
   "https://api-open.data.gov.sg/v2/real-time/api/two-hr-forecast";
@@ -81,17 +84,30 @@ export const toolDefinitions = [
 
 /**
  * Run one tool call requested by the model and return the result as a string.
+ *
+ * Never throws: a network error, timeout or unexpected payload becomes an
+ * { error } result, so Uncle can still answer without that tool.
  */
 export async function executeTool(name, args, env) {
+  try {
+    return JSON.stringify(await runTool(name, args ?? {}, env));
+  } catch (err) {
+    console.error(`tool ${name} failed:`, err);
+    const reason = err?.name === "TimeoutError" ? "timed out" : "failed";
+    return JSON.stringify({ error: `${name} ${reason}, no data this time.` });
+  }
+}
+
+async function runTool(name, args, env) {
   switch (name) {
     case "find_lunch_places":
-      return JSON.stringify(await findLunchPlaces(args, env));
+      return findLunchPlaces(args, env);
     case "get_rain_forecast":
-      return JSON.stringify(await getRainForecast());
+      return getRainForecast();
     case "get_bus_arrivals":
-      return JSON.stringify(await getBusArrivals(args));
+      return getBusArrivals(args);
     default:
-      return JSON.stringify({ error: `Unknown tool: ${name}` });
+      return { error: `Unknown tool: ${name}` };
   }
 }
 
@@ -121,6 +137,7 @@ async function findLunchPlaces({ query, open_now = false }, env) {
         "places.id,places.displayName,places.location,places.rating,places.currentOpeningHours",
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TOOL_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -138,8 +155,16 @@ export function formatPlaces(places, origin) {
   return places.map(({ displayName, rating, location }) => ({
     name: displayName?.text ?? "Unnamed",
     rating: rating ?? null,
-    distance_m: Math.round(haversineMetres(origin, location)),
+    distance_m: hasCoordinates(location)
+      ? Math.round(haversineMetres(origin, location))
+      : null,
   }));
+}
+
+function hasCoordinates(point) {
+  return (
+    typeof point?.latitude === "number" && typeof point?.longitude === "number"
+  );
 }
 
 /**
@@ -163,7 +188,9 @@ export function haversineMetres(a, b) {
 // ---------------------------------------------------------------------------
 
 async function getRainForecast() {
-  const res = await fetch(FORECAST_URL);
+  const res = await fetch(FORECAST_URL, {
+    signal: AbortSignal.timeout(TOOL_TIMEOUT_MS),
+  });
   if (!res.ok) {
     return { error: `Forecast API returned ${res.status}` };
   }
@@ -178,7 +205,8 @@ export function formatForecast(payload, area) {
   if (!item) {
     return { error: "No forecast available" };
   }
-  const entry = item.forecasts.find((f) => f.area === area);
+  const forecasts = Array.isArray(item.forecasts) ? item.forecasts : [];
+  const entry = forecasts.find((f) => f?.area === area);
   return {
     area,
     forecast: entry?.forecast ?? "Unknown",
@@ -192,7 +220,7 @@ export function formatForecast(payload, area) {
 
 async function getBusArrivals({ stop_code }) {
   const url = `${BUS_URL}?id=${encodeURIComponent(stop_code)}`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(TOOL_TIMEOUT_MS) });
   if (!res.ok) {
     return { error: `Bus API returned ${res.status}` };
   }

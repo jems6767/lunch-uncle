@@ -35,8 +35,7 @@ export async function runLoop(history, message, env) {
 
   let turn = emptyTurn();
 
-  let round = 0;
-  while (round < MAX_ROUNDS) {
+  for (let round = 0; round < MAX_ROUNDS; round++) {
     const assistant = await callModel(messages, env, sessionId);
     messages.push(assistant);
 
